@@ -265,8 +265,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         const byEmail = identifier.includes('@');
-        if (!byEmail && !auth.NICK_RE.test(identifier)) {
-            setError(loginForm, 'login', 'errInvalidLogin', 'Incorrect email/nickname or password.');
+        if (!byEmail && !auth.NICK_RE.test(identifier)) {   // apelido nesse formato não existe
+            setError(loginForm, 'login', 'errNoNickAccount', 'There is no account with this nickname. Check the spelling or create an account.');
             return;
         }
         const loginToken = captchaToken('login');
@@ -283,15 +283,30 @@ document.addEventListener('DOMContentLoaded', () => {
             : await signInWithNickname(identifier, pass, loginToken);
         resetCaptcha('login');
         if (error) {
+            let [key, fallback] = errorKey(error);
+            // Apelidos já são públicos (perfil de cada jogador), então dá para dizer se a
+            // conta existe. Com e-mail, não: seria revelar se um e-mail tem conta aqui.
+            if (!byEmail && error.code === 'invalid_credentials') {
+                const exists = await nicknameExists(identifier);
+                if (exists === false) [key, fallback] = ['errNoNickAccount', 'There is no account with this nickname. Check the spelling or create an account.'];
+                else if (exists === true) [key, fallback] = ['errWrongPassword', 'Incorrect password. Forgot it? Click "Forgot password?".'];
+            }
             busy(button, false);
             handled = false;
-            const [key, fallback] = errorKey(error);
             setError(loginForm, 'login', key, fallback);
             return;
         }
         await continueAfterLogin('profile');
         busy(button, false);
     });
+
+    // true = existe conta com esse apelido; false = não existe; null = não deu para saber
+    async function nicknameExists(nickname) {
+        const pattern = nickname.replace(/[\\%_]/g, '\\$&');   // _ e % são curingas no ilike
+        const { data, error } = await client.from('profiles').select('id').ilike('nickname', pattern).limit(1);
+        if (error) return null;
+        return data.length > 0;
+    }
 
     // Apelido + senha: o servidor (Edge Function "login-apelido") confere tudo e
     // devolve só um código de uso único, trocado aqui por uma sessão.

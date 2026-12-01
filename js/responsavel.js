@@ -113,7 +113,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         async function answer(accept) {
             if (accept && !box.checked) return;
-            if (!accept && !window.confirm(tr('guardianDenyConfirm', 'Do not approve? The account will be deleted within 24 hours.'))) return;
+            if (!accept && !(await window.EorDialog.confirm(tr('guardianDenyConfirm', 'Do not approve? The account will be deleted within 24 hours.'),
+                { ok: tr('guardianDeny', 'Do not approve'), danger: true }))) return;
             approve.disabled = true;
             deny.disabled = true;
             err.textContent = '';

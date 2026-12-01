@@ -156,8 +156,8 @@
         const answer = await auth.reportDialog();
         if (!answer) return false;
         const { error } = await client.rpc('report_content', { ...args, p_reason: answer.reason, p_category: answer.category });
-        if (error) { window.alert(errorText(error)); return false; }
-        window.alert(t('reportThanks', 'Thanks! The report was sent to the moderators.'));
+        if (error) { window.EorDialog.alert(errorText(error)); return false; }
+        window.EorDialog.alert(t('reportThanks', 'Thanks! The report was sent to the moderators.'), { title: t('reportSentTitle', 'Report sent') });
         return true;
     }
 
@@ -319,7 +319,7 @@
         if (c.can_mark_best && ctx.onBest) {
             items.push([c.is_best ? t('unmarkBest', 'Unmark best answer') : t('markBest', 'Mark as best answer'), async () => {
                 const { error } = await client.rpc('set_best_answer', { p_post: post.id, p_comment: c.is_best ? null : c.id });
-                if (error) { window.alert(errorText(error)); return; }
+                if (error) { window.EorDialog.alert(errorText(error)); return; }
                 ctx.onBest();
             }]);
         }
@@ -328,7 +328,7 @@
                 const editor = inlineEditor(c.body, 1000, async (text) => {
                     if (!text) return false;
                     const { error } = await client.rpc('edit_comment', { p_id: c.id, p_body: text });
-                    if (error) { window.alert(errorText(error)); return false; }
+                    if (error) { window.EorDialog.alert(errorText(error)); return false; }
                     c.body = text;
                     c.edited_at = new Date().toISOString();
                     el.replaceWith(comment(c, ctx));
@@ -339,9 +339,9 @@
         }
         if (c.can_delete) {
             items.push([t('delete', 'Delete'), async () => {
-                if (!window.confirm(t('deleteCommentConfirm', 'Delete this comment?'))) return;
+                if (!(await window.EorDialog.confirm(t('deleteCommentConfirm', 'Delete this comment?'), { ok: t('delete', 'Delete'), danger: true }))) return;
                 const { error } = await client.rpc('delete_comment', { p_id: c.id });
-                if (error) { window.alert(errorText(error)); return; }
+                if (error) { window.EorDialog.alert(errorText(error)); return; }
                 // comentário principal leva as respostas junto — a não ser que outras pessoas
                 // tenham respondido: aí ele vira "Comentário removido" e as respostas ficam
                 const thread = el.closest('.comment-thread');
@@ -590,7 +590,7 @@
                 const editor = inlineEditor(post.body, 2000, async (text) => {
                     if (!text && !post.image_path) return false;
                     const { error } = await client.rpc('edit_post', { p_id: post.id, p_body: text, p_tag: post.tag });
-                    if (error) { window.alert(errorText(error)); return false; }
+                    if (error) { window.EorDialog.alert(errorText(error)); return false; }
                     post.body = text;
                     post.edited_at = new Date().toISOString();
                     article.replaceWith(card(post, viewer, opts));
@@ -602,16 +602,16 @@
         if (viewer.isAdmin) {
             items.push([post.pinned ? t('unpin', 'Unpin') : t('pin', 'Pin to top'), async () => {
                 const { error } = await client.rpc('set_post_pinned', { p_id: post.id, p_pinned: !post.pinned });
-                if (error) { window.alert(errorText(error)); return; }
+                if (error) { window.EorDialog.alert(errorText(error)); return; }
                 post.pinned = !post.pinned;
                 article.replaceWith(card(post, viewer, opts));
             }]);
         }
         if (post.mine || viewer.isAdmin) {
             items.push([t('delete', 'Delete'), async () => {
-                if (!window.confirm(t('deletePostConfirm', 'Delete this post? This cannot be undone.'))) return;
+                if (!(await window.EorDialog.confirm(t('deletePostConfirm', 'Delete this post? This cannot be undone.'), { ok: t('delete', 'Delete'), danger: true }))) return;
                 const { data: path, error } = await client.rpc('delete_post', { p_id: post.id });
-                if (error) { window.alert(errorText(error)); return; }
+                if (error) { window.EorDialog.alert(errorText(error)); return; }
                 if (path) await client.storage.from(BUCKET).remove([path]);
                 // Se outras pessoas comentaram, o banco deixa "Publicação removida" no lugar
                 const { data: left } = await client.rpc('feed', { p_post: post.id });
@@ -682,7 +682,7 @@
             like.disabled = true;
             const { data, error } = await client.rpc('toggle_like', { p_id: post.id });
             like.disabled = false;
-            if (error) { window.alert(errorText(error)); return; }
+            if (error) { window.EorDialog.alert(errorText(error)); return; }
             const row = Array.isArray(data) ? data[0] : data;
             post.liked = row.liked;
             post.like_count = row.like_count;

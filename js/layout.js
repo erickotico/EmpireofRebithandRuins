@@ -88,7 +88,7 @@
         }
     ];
 
-    const ASSET_V = '2026112150';
+    const ASSET_V = '2026112160';
     const currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
 
     function linkAttrs(link) {
@@ -736,4 +736,80 @@
     });
 
     window.SiteLinks = { itch: ITCH_URL };
+
+    // ---------- janelas de aviso no visual do site (no lugar de alert/confirm/prompt do navegador) ----------
+    // EorDialog.confirm(texto, { title, ok, danger }) → Promise<boolean>
+    // EorDialog.alert(texto, { title })               → Promise<void>
+    // EorDialog.prompt(texto, { title, ok, value, maxLength }) → Promise<string|null>
+    function siteDialog(kind, message, opts = {}) {
+        const tr = (k, f) => (window.getSiteTranslation ? window.getSiteTranslation(k, f) : f);
+        const el = (tag, cls, text) => {
+            const n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (text !== undefined) n.textContent = text;
+            return n;
+        };
+        return new Promise((resolve) => {
+            const dialog = el('dialog', 'report-dialog site-dialog');
+            const form = el('form', 'report-form');
+            form.method = 'dialog';
+            const defaultTitle = kind === 'alert' ? tr('dialogNotice', 'Notice')
+                : kind === 'prompt' ? tr('dialogPrompt', 'One more thing') : tr('dialogSure', 'Are you sure?');
+            const title = el('h2', 'report-title', opts.title || defaultTitle);
+            title.id = `siteDialog${Date.now()}`;
+            dialog.setAttribute('aria-labelledby', title.id);
+            const text = el('p', 'site-dialog-text', String(message ?? ''));
+            form.append(title, text);
+            let input = null;
+            if (kind === 'prompt') {
+                input = el('textarea', 'report-reason');
+                input.rows = 3;
+                input.maxLength = opts.maxLength || 300;
+                input.value = opts.value || '';
+                input.setAttribute('aria-label', String(message ?? ''));
+                form.appendChild(input);
+            }
+            const row = el('div', 'report-actions');
+            const ok = el('button', `btn ${opts.danger ? 'btn-danger' : 'btn-download'}`,
+                opts.ok || (kind === 'alert' ? tr('dialogOk', 'OK') : tr('dialogConfirm', 'Confirm')));
+            ok.type = 'submit';
+            let cancel = null;
+            if (kind !== 'alert') {
+                cancel = el('button', 'btn btn-login', tr('cancel', 'Cancel'));
+                cancel.type = 'button';
+                row.appendChild(cancel);
+            }
+            row.appendChild(ok);
+            form.appendChild(row);
+            dialog.appendChild(form);
+            document.body.appendChild(dialog);
+
+            const back = document.activeElement;
+            let done = false;
+            const finish = (result) => {
+                if (done) return;
+                done = true;
+                if (dialog.open) dialog.close();
+                dialog.remove();
+                if (back && typeof back.focus === 'function' && document.contains(back)) back.focus();
+                resolve(result);
+            };
+            const no = kind === 'confirm' ? false : kind === 'prompt' ? null : undefined;
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                finish(kind === 'confirm' ? true : kind === 'prompt' ? input.value.trim() : undefined);
+            });
+            cancel?.addEventListener('click', () => finish(no));
+            dialog.addEventListener('cancel', (e) => { e.preventDefault(); finish(no); });   // Esc
+            dialog.addEventListener('close', () => finish(no));
+            dialog.addEventListener('click', (e) => { if (e.target === dialog) finish(no); }); // clique fora
+            dialog.showModal();
+            (input || (opts.danger && cancel) || ok).focus();
+        });
+    }
+    window.EorDialog = {
+        confirm: (message, opts) => siteDialog('confirm', message, opts),
+        alert: (message, opts) => siteDialog('alert', message, opts),
+        prompt: (message, opts) => siteDialog('prompt', message, opts)
+    };
 })();

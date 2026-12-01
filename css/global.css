@@ -970,3 +970,15 @@ a {
 .report-error:empty { display: none; }
 .report-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .report-note { margin: 0; font-size: 0.82rem; color: var(--muted); }
+
+/* ========== JANELAS DE AVISO (EorDialog em js/layout.js) ========== */
+.site-dialog { width: min(460px, calc(100% - 24px)); }
+.site-dialog .btn { padding: 10px 16px; }
+.site-dialog[open] { animation: site-dialog-in 0.16s ease-out; }
+.site-dialog::backdrop { background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(2px); }
+.site-dialog-text { margin: 0; line-height: 1.6; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.site-dialog .report-actions { margin-top: 4px; }
+.btn-danger { color: #fff; background: #a8392c; border: 1px solid #c0392b; }
+.btn-danger:hover { background: #c0392b; }
+@keyframes site-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .site-dialog[open] { animation: none; } }

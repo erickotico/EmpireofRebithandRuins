@@ -177,8 +177,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (r.reported) actions.appendChild(button(t('modSeePlayer', 'Player sheet'), '', () => openPlayer(r.reported)));
         actions.appendChild(button(t('dismissReport', 'Dismiss'), '', () => resolve(r, 'dismiss', article)));
         if (r.source !== 'message' && r.still_exists) {
-            actions.appendChild(button(t('removeContent', 'Remove content'), 'is-danger', () => {
-                if (window.confirm(t('removeContentConfirm', 'Remove this content for everyone?'))) resolve(r, 'remove', article);
+            actions.appendChild(button(t('removeContent', 'Remove content'), 'is-danger', async () => {
+                if (await window.EorDialog.confirm(t('removeContentConfirm', 'Remove this content for everyone?'),
+                    { ok: t('removeContent', 'Remove content'), danger: true })) resolve(r, 'remove', article);
             }));
         } else {
             actions.appendChild(button(t('markResolved', 'Mark as resolved'), 'is-main', () => resolve(r, 'remove', article)));
@@ -192,7 +193,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const { data: path, error } = await client.rpc('admin_resolve_report', { p_source: r.source, p_id: r.id, p_action: action });
         if (error) {
             article.querySelectorAll('button').forEach((b) => { b.disabled = false; });
-            window.alert(errText(error));
+            window.EorDialog.alert(errText(error));
             return;
         }
         if (path) await client.storage.from(BUCKET).remove([path]);
@@ -451,8 +452,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const label = OPTIONS.find(([v]) => v === k)[1];
             const sure = k === 'warn'
                 ? true
-                : window.confirm(`${t('modConfirmPenalty', 'Apply this penalty to')} ${p.nickname}?\n${label} · ${reason}`
-                    + (purge.checked ? `\n\n${t('modConfirmPurge', 'ALL their posts and comments will be deleted. This cannot be undone.')}` : ''));
+                : await window.EorDialog.confirm(`${t('modConfirmPenalty', 'Apply this penalty to')} ${p.nickname}?\n${label} · ${reason}`
+                    + (purge.checked ? `\n\n${t('modConfirmPurge', 'ALL their posts and comments will be deleted. This cannot be undone.')}` : ''),
+                    { ok: t('modApply', 'Apply'), danger: true });
             if (!sure) return;
             submit.disabled = true;
             const { data, error: err } = k === 'warn'
@@ -498,10 +500,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const error = node('p', 'post-error');
         error.setAttribute('role', 'alert');
         error.hidden = true;
-        const askReason = () => {
-            const r = window.prompt(t('modAskReason', 'Reason (the player will see it):'), '');
-            return r === null ? null : r.trim();
-        };
+        const askReason = () => window.EorDialog.prompt(t('modReasonHint', 'The player will see this reason.'),
+            { title: t('reportReason', 'Reason') });
         const run = async (fn, args, btn) => {
             error.hidden = true;
             btn.disabled = true;
@@ -514,7 +514,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const row = node('div', 'post-edit-row');
         if (p.bio) {
             const b = button(t('modClearBio', 'Remove bio'), '', async () => {
-                const reason = askReason();
+                const reason = await askReason();
                 if (reason === null) return;
                 if (await run('admin_clear_profile', { p_nick: p.nickname, p_what: 'bio', p_reason: reason }, b)) openPlayer(p.nickname);
             });
@@ -522,7 +522,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         if (p.avatar) {
             const b = button(t('modClearAvatar', 'Remove crest'), '', async () => {
-                const reason = askReason();
+                const reason = await askReason();
                 if (reason === null) return;
                 if (await run('admin_clear_profile', { p_nick: p.nickname, p_what: 'avatar', p_reason: reason }, b)) openPlayer(p.nickname);
             });
@@ -546,7 +546,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             e.preventDefault();
             const nick = input.value.trim();
             if (!auth.NICK_RE?.test(nick)) { error.textContent = t('nicknameInvalid', 'Use 3 to 20 letters or numbers, no spaces.'); error.hidden = false; return; }
-            const reason = askReason();
+            const reason = await askReason();
             if (reason === null) return;
             if (await run('admin_rename', { p_nick: p.nickname, p_new: nick, p_reason: reason }, go)) openPlayer(nick);
         });

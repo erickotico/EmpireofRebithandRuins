@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (error) {
             btn.disabled = false;
             const [key, fallback] = auth.friendError(error);
-            window.alert(t(key, fallback));
+            window.EorDialog.alert(t(key, fallback));
             return;
         }
         await load();
@@ -169,8 +169,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         fill('listFriends', friendsList, 'noFriendsYetOwn', 'You have no friends yet. Visit a player\'s profile and click "Add friend".', (p) => [
             link('sendMessage', 'Send message', 'btn btn-login', `mensagens.html?com=${encodeURIComponent(p.nickname)}`),
-            button('removeFriend', 'Remove friend', 'small-link link-button friend-remove', (e) => {
-                if (window.confirm(t('removeFriendConfirm', 'Remove this player from your friends?'))) act('remove_friend', { p_nick: p.nickname }, e.currentTarget);
+            button('removeFriend', 'Remove friend', 'small-link link-button friend-remove', async (e) => {
+                const btn = e.currentTarget;
+                if (await window.EorDialog.confirm(t('removeFriendConfirm', 'Remove this player from your friends?'),
+                    { ok: t('removeFriend', 'Remove friend'), danger: true })) act('remove_friend', { p_nick: p.nickname }, btn);
             })
         ]);
         fill('listReceived', received, 'noRequestsReceived', 'No requests waiting.', (p) => [

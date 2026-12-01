@@ -451,7 +451,7 @@
         if (error) {
             btn.disabled = false;
             const [key, fallback] = messageError(error);
-            window.alert(t(key, fallback));
+            window.EorDialog.alert(t(key, fallback));
             return;
         }
         btn.textContent = t('reported', 'Reported');
@@ -468,11 +468,12 @@
     el.block.addEventListener('click', async () => {
         setMenu(false);
         if (!current) return;
-        if (!window.confirm(t('blockConfirm', 'Block this player? You will stop being friends and neither of you will be able to send messages or friend requests to the other.'))) return;
+        if (!(await window.EorDialog.confirm(t('blockConfirm', 'Block this player? You will stop being friends and neither of you will be able to send messages or friend requests to the other.'),
+            { ok: t('blockPlayer', 'Block player'), danger: true }))) return;
         const { error } = await client.rpc('block_player', { p_nick: current.nickname });
         if (error) {
             const [key, fallback] = messageError(error);
-            window.alert(t(key, fallback));
+            window.EorDialog.alert(t(key, fallback));
             return;
         }
         current.blocked = true;
@@ -570,7 +571,7 @@
                     const { error } = await client.rpc('respond_friend_request', { p_nick: r.nickname, p_accept: accept });
                     if (error) {
                         const [k, f] = auth.friendError(error);
-                        window.alert(t(k, f));
+                        window.EorDialog.alert(t(k, f));
                     }
                     window.dispatchEvent(new Event('eor-friends-changed'));
                     if (!error && accept) friends = [];

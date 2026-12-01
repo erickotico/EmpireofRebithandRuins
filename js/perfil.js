@@ -362,7 +362,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
         $('blockToggle').addEventListener('click', async () => {
-            if (!iBlocked && !window.confirm(t('blockConfirm', 'Block this player? You will stop being friends and neither of you will be able to send messages or friend requests to the other.'))) return;
+            if (!iBlocked && !(await window.EorDialog.confirm(t('blockConfirm', 'Block this player? You will stop being friends and neither of you will be able to send messages or friend requests to the other.'),
+                { ok: t('blockPlayer', 'Block player'), danger: true }))) return;
             const fn = iBlocked ? 'unblock_player' : 'block_player';
             const result = await friendCall(fn, { p_nick: profile.nickname }, iBlocked ? 'playerUnblocked' : 'playerBlocked', iBlocked ? 'Player unblocked.' : 'Player blocked.');
             if (!result.ok) return;
@@ -396,7 +397,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             renderFriendAction();
         });
         $('friendSecondary').addEventListener('click', async () => {
-            if (friendState === 'friends' && !window.confirm(t('removeFriendConfirm', 'Remove this player from your friends?'))) return;
+            if (friendState === 'friends' && !(await window.EorDialog.confirm(t('removeFriendConfirm', 'Remove this player from your friends?'),
+                { ok: t('removeFriend', 'Remove friend'), danger: true }))) return;
             const { ok } = friendState === 'received'
                 ? await friendCall('respond_friend_request', { p_nick: profile.nickname, p_accept: false }, '', '')
                 : await friendCall('remove_friend', { p_nick: profile.nickname }, '', '');
@@ -661,8 +663,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const value = $('nickInput').value.trim();
         if (!auth.NICK_RE.test(value)) { setMsg(nickMsg, ...NICK_ERRORS.EOR_NICK_INVALID, 'error'); return; }
         if (value === profile.nickname) { setMsg(nickMsg, ...NICK_ERRORS.EOR_NICK_SAME, 'error'); return; }
-        if (!window.confirm(t('nickConfirm', 'Change your nickname to "{nick}"? You can only change it again in 30 days.').replace('{nick}', value))) return;
         const button = e.submitter || $('nickForm').querySelector('button');
+        if (!(await window.EorDialog.confirm(t('nickConfirm', 'Change your nickname to "{nick}"? You can only change it again in 30 days.').replace('{nick}', value),
+            { ok: t('nickChangeOk', 'Change nickname') }))) return;
         button.disabled = true;
         const { data, error } = await client.rpc('change_nickname', { p_new: value });
         button.disabled = false;
@@ -761,7 +764,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     $('recoveryCreate').addEventListener('click', async () => {
         if (account?.recovery?.has_code
-            && !window.confirm(t('recoveryReplaceConfirm', 'Create a new code? The old one stops working right away.'))) return;
+            && !(await window.EorDialog.confirm(t('recoveryReplaceConfirm', 'Create a new code? The old one stops working right away.'),
+                { ok: t('recoveryReplace', 'Create a new code') }))) return;
         $('recoveryCreate').disabled = true;
         setMsg(recoveryMsg, null);
         const { data, error } = await client.rpc('recovery_code_create');
@@ -916,7 +920,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('deleteForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         if (deleteSubmit.disabled) return;
-        if (!window.confirm(t('deleteFinalConfirm', 'Last step: delete your account forever? This cannot be undone.'))) return;
+        if (!(await window.EorDialog.confirm(t('deleteFinalConfirm', 'Last step: delete your account forever? This cannot be undone.'),
+            { title: t('deleteFinalTitle', 'Delete account'), ok: t('deleteForever', 'Delete forever'), danger: true }))) return;
         deleteSubmit.disabled = true;
         deleteInput.disabled = true;
         const fail = (pair) => {
@@ -1038,7 +1043,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     $('mfaDisable').addEventListener('click', async (e) => {
         const button = e.currentTarget;
-        if (!window.confirm(t('mfaDisableConfirm', 'Turn off two-step verification? Your account will be protected only by your password.'))) return;
+        if (!(await window.EorDialog.confirm(t('mfaDisableConfirm', 'Turn off two-step verification? Your account will be protected only by your password.'),
+            { ok: t('mfaDisable', 'Turn off'), danger: true }))) return;
         button.disabled = true;
         const { data } = await client.auth.mfa.listFactors();
         let failed = false;
