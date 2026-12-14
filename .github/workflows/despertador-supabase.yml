@@ -1,0 +1,33 @@
+# Despertador do Supabase: o plano grátis pausa o projeto depois de uns 7 dias com
+# pouco uso. Esta tarefa faz uma leitura simples no banco duas vezes por dia.
+#
+# - Só lê; não muda nenhum dado e não escreve o resultado nos registros.
+# - A chave abaixo é a PÚBLICA (a mesma de js/auth.js). Nunca coloque aqui a service_role.
+# - Se o banco não responder, a tarefa falha e aparece em vermelho na aba Actions.
+# - Para rodar na hora: Actions → Despertador do Supabase → Run workflow.
+name: Despertador do Supabase
+
+on:
+  schedule:
+    - cron: '17 9,21 * * *'   # 06:17 e 18:17 no horário de Brasília
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  acordar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ler o banco
+        env:
+          URL: https://qjpogjpmxbpuuclpdfhv.supabase.co
+          KEY: sb_publishable_mYKOcjU5XYwsDQW-4Bve8g_SpCqp1Dc
+        run: |
+          if curl -sS --fail --max-time 30 --retry 3 --retry-delay 15 --retry-all-errors \
+               -o /dev/null -H "apikey: $KEY" "$URL/rest/v1/profiles?select=id&limit=1"; then
+            echo "Banco acordado."
+          else
+            echo "::error::O banco não respondeu. Veja no painel do Supabase se o projeto está pausado."
+            exit 1
+          fi
