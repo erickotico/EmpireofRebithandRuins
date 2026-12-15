@@ -331,3 +331,14 @@
 .mod-card.is-urgent { border-color: rgba(226, 104, 90, 0.6); box-shadow: inset 3px 0 0 #e2685a; }
 .post-tag.tag-urgent { color: #fff; background: #a8392c; border-color: #a8392c; }
 .post-tag.mod-cat { color: var(--title); }
+
+/* Equipe (só admin) */
+.mod-tabs [role="tab"][hidden], .mod-limits[hidden] { display: none; }
+.mod-limits { padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.mod-team-form { margin-bottom: 14px; }
+.mod-team-item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; }
+.mod-team-text { display: grid; flex: 1; gap: 2px; min-width: 0; color: var(--title); overflow-wrap: anywhere; }
+.mod-team-text .mod-pill { margin-left: 8px; }
+.mod-team-text small { color: var(--muted); }
+.mod-team-text .mod-team-warn { color: #f0a198; }
+.mod-team-item .post-btn { flex-shrink: 0; }

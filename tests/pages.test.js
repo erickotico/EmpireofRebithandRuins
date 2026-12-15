@@ -6,7 +6,7 @@ const fs = require('node:fs');
 
 const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const sitePages = ['index.html', 'bestiario.html', 'classes.html', 'guia.html', 'updates.html', 'sobre.html', 'perfil.html', 'privacidade.html', 'amigos.html', 'mensagens.html', 'comunidade.html', 'moderacao.html', 'social.html', 'taverna.html', 'termos.html', 'responsavel.html'];
+const sitePages = ['index.html', 'bestiario.html', 'classes.html', 'guia.html', 'updates.html', 'sobre.html', 'perfil.html', 'privacidade.html', 'amigos.html', 'mensagens.html', 'comunidade.html', 'moderacao.html', 'social.html', 'taverna.html', 'termos.html', 'responsavel.html', '404.html'];
 
 test('as páginas usam o header e o footer de js/layout.js, carregado antes do langSwitcher', () => {
   sitePages.forEach((page) => {
@@ -23,7 +23,21 @@ test('as páginas usam o header e o footer de js/layout.js, carregado antes do l
 test('os links internos do menu, do rodapé e das páginas apontam para arquivos que existem', () => {
   const sources = [...sitePages, 'login.html', 'js/layout.js'];
   sources.forEach((file) => {
-    const hrefs = [...read(file).matchAll(/href[=:]\s*["']([^"'#]+\.html)/g)].map((m) => m[1]);
+    const hrefs = [...read(file).matchAll(/href[=:]\s*["']([^"'#]+\.html)/g)]
+      .map((m) => m[1].replace('https://erickotico.github.io/EmpireofRebithandRuins/', ''));   // o canonical usa o endereço completo
     hrefs.forEach((href) => assert.ok(fs.existsSync(path.join(root, href)), `${file} → ${href}`));
+  });
+});
+
+test('sitemap.xml lista só páginas que existem, que podem ser indexadas e com o endereço oficial certo', () => {
+  const base = 'https://erickotico.github.io/EmpireofRebithandRuins/';
+  const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(urls.length > 0 && read('robots.txt').includes(`Sitemap: ${base}sitemap.xml`));
+  urls.forEach((url) => {
+    assert.ok(url.startsWith(base), url);
+    const html = read(url.slice(base.length) || 'index.html');
+    assert.ok(!/name="robots" content="[^"]*noindex/.test(html), `${url}: está com noindex`);
+    assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${url}: canonical diferente`);
+    assert.ok(html.includes('name="description"'), `${url}: sem descrição`);
   });
 });

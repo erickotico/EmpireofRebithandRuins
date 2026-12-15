@@ -39,16 +39,16 @@ O "Verify JWT" (ou "Enforce JWT verification") fica nas configurações de cada 
 
 ## 6. Supabase: avisos de segurança por e-mail
 
-**Authentication** → **Emails**. Se não aparecer a parte de avisos de segurança (Security notifications), ative antes: clique no seu avatar → **Feature previews** → **Security notification templates**.
+**Authentication** → **Emails** → aba **Templates** → role até a seção **Security**.
 
 Ligue estes quatro e cole o modelo e o assunto de cada um (os assuntos estão em `supabase/emails/assuntos.json`):
 
 | Aviso | Modelo |
 |---|---|
 | Password changed | `supabase/emails/aviso-senha-alterada.html` |
-| Email changed | `supabase/emails/aviso-email-alterado.html` |
-| MFA factor enrolled | `supabase/emails/aviso-2fa-ativada.html` |
-| MFA factor unenrolled | `supabase/emails/aviso-2fa-desativada.html` |
+| Email address changed | `supabase/emails/aviso-email-alterado.html` |
+| MFA method added | `supabase/emails/aviso-2fa-ativada.html` |
+| MFA method removed | `supabase/emails/aviso-2fa-desativada.html` |
 
 ## 7. Supabase: troca de e-mail segura
 

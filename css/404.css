@@ -1,0 +1,67 @@
+/* Página de endereço inexistente (404.html) */
+.lost-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    min-height: max(560px, calc(100vh - var(--header-h)));
+    padding: 64px 20px 140px;
+    box-sizing: border-box;
+    text-align: center;
+}
+.lost-scene {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 100%;
+}
+/* Escurece atrás do texto, sem apagar o horizonte */
+.lost-page::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(ellipse 70% 60% at 50% 42%, rgba(12, 11, 10, 0.82), rgba(12, 11, 10, 0.2) 75%);
+}
+.lost-text { width: min(620px, 100%); }
+.lost-kicker {
+    margin: 0 0 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+.lost-text h1 {
+    margin: 0 0 18px;
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 5.2vw, 3.1rem);
+    line-height: 1.15;
+    color: var(--title);
+    text-wrap: balance;
+}
+.lost-lore {
+    margin: 0 auto 32px;
+    max-width: 46ch;
+    font-family: var(--font-lore);
+    font-size: 1.2rem;
+    font-style: italic;
+    text-wrap: pretty;
+}
+.lost-roads {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 22px;
+    margin-top: 30px;
+}
+.lost-roads a {
+    padding: 8px 2px;
+    color: var(--accent-bright);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 5px;
+}
+.lost-roads a:hover { text-decoration-color: currentColor; }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Páginas públicas para os buscadores. Página nova = uma linha nova aqui (tests/pages.test.js confere). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url><loc>https://erickotico.github.io/EmpireofRebithandRuins/</loc></url>
+    <url><loc>https://erickotico.github.io/EmpireofRebithandRuins/sobre.html</loc></url>
+    <url><loc>https://erickotico.github.io/EmpireofRebithandRuins/guia.html</loc></url>
+    <url><loc>https://erickotico.github.io/EmpireofRebithandRuins/classes.html</loc></url>
+    <url><loc>https://erickotico.github.io/EmpireofRebithandRuins/bestiario.html</loc></url>
+    <url><loc>https://erickotico.github.io/EmpireofRebithandRuins/updates.html</loc></url>
+    <url><loc>https://erickotico.github.io/EmpireofRebithandRuins/termos.html</loc></url>
+    <url><loc>https://erickotico.github.io/EmpireofRebithandRuins/privacidade.html</loc></url>
+</urlset>

@@ -88,7 +88,7 @@
         }
     ];
 
-    const ASSET_V = '2026112160';
+    const ASSET_V = '2026121410';
     const currentPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
 
     function linkAttrs(link) {
@@ -312,8 +312,10 @@
     const nickname = playerNickname();
     if (nickname) {
         loadAvatar();
-        rpcJson('is_admin').then((admin) => {
-            if (admin === true) siteMenu?.querySelectorAll('.menu-admin').forEach((li) => { li.hidden = false; });
+        // Equipe = admin ou moderador (my_staff_role, supabase/020_moderadores.sql)
+        rpcJson('my_staff_role').then(async (role) => {
+            const staff = role === null ? (await rpcJson('is_admin')) === true : role === 'admin' || role === 'moderator';
+            if (staff) siteMenu?.querySelectorAll('.menu-admin').forEach((li) => { li.hidden = false; });
         });
         addMessagesLinks();
         addBell();
@@ -478,9 +480,25 @@
                 clear_avatar: ['modNoticeClearAvatar', 'The moderators removed your crest.'],
                 rename: ['modNoticeRename', 'The moderators changed your nickname.']
             };
+            // Entrou ou saiu da equipe: aviso próprio, sem "motivo"
+            const TEAM = {
+                mod_grant: ['modNoticeGrant', 'You are now a moderator', 'modNoticeGrantText', 'Open the moderation panel from the menu. Every action is recorded.'],
+                mod_revoke: ['modNoticeRevoke', 'You are no longer a moderator', 'modNoticeRevokeText', 'Your account continues as a regular player. Thank you for helping!']
+            };
             (mod.notices || []).forEach((n) => {
                 // Suspensão/banimento já aparecem no aviso acima (ou já acabaram)
                 if (n.kind === 'suspend' || n.kind === 'ban') { rpcOk('ack_mod_notice', { p_id: n.id }); return; }
+                if (TEAM[n.kind]) {
+                    const [titleKey, titleText, textKey, text] = TEAM[n.kind];
+                    addNotice({
+                        title: tr(titleKey, titleText),
+                        lines: [tr(textKey, text)],
+                        link: n.kind === 'mod_grant' ? { href: 'moderacao.html', text: tr('modPanelTitle', 'Moderation') } : null,
+                        buttonText: tr('modGotIt', 'Got it'),
+                        onButton: () => rpcOk('ack_mod_notice', { p_id: n.id })
+                    });
+                    return;
+                }
                 const [key, fallback] = TEXTS[n.kind] || TEXTS.warning;
                 addNotice({
                     title: tr(key, fallback),

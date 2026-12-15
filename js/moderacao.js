@@ -1,9 +1,10 @@
-// Painel de moderação. Quem não é admin (ou não entrou com o 2FA) vê "Página não encontrada":
-// o banco recusa todas as funções admin_* para qualquer outra pessoa
-// (supabase/008_comunidade.sql e supabase/016_moderacao.sql).
+// Painel de moderação, para o admin e os moderadores. Quem não é da equipe (ou não entrou
+// com o 2FA) vê "Página não encontrada": o banco recusa todas as funções admin_* para
+// qualquer outra pessoa (supabase/016_moderacao.sql e supabase/020_moderadores.sql).
+// O que o moderador não pode fazer não aparece aqui, e o banco também recusa.
 //
-// Abas: Denúncias · Jogadores (ficha + punições) · Punidos · Histórico
-// Endereços: moderacao.html#jogador=Apelido · #jogadores · #punidos · #historico
+// Abas: Denúncias · Jogadores (ficha + punições) · Punidos · Histórico · Equipe (só admin)
+// Endereços: moderacao.html#jogador=Apelido · #jogadores · #punidos · #historico · #equipe
 document.addEventListener('DOMContentLoaded', async () => {
     const t = (key, fallback) => (window.getSiteTranslation ? window.getSiteTranslation(key, fallback) : fallback);
     const $ = (id) => document.getElementById(id);
@@ -16,6 +17,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const { data: { session } } = await client.auth.getSession();
     if (!session) { deny(); return; }
+    const role = await auth.staffRole();
+    if (role === 'none') { deny(); return; }
+    const isAdmin = role === 'admin';
 
     const BUCKET = 'post-images';
     const imageUrl = (path) => `${auth.SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path.split('/').map(encodeURIComponent).join('/')}`;
@@ -49,13 +53,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Recusas do banco → texto
     const ERRORS = {
-        EOR_PROTECTED: ['modErrProtected', 'Admins cannot be penalized from the site.'],
+        EOR_PROTECTED: ['modErrProtected', 'Accounts of the team are protected: only the administrator can do this.'],
+        EOR_ADMIN_ONLY: ['modErrAdminOnly', 'Only the administrator can apply this penalty.'],
+        EOR_HAS_PENALTY: ['modErrHasPenalty', 'This player is already penalized. Only the administrator can change it.'],
+        EOR_TOO_MANY: ['modErrTooMany', 'You reached the daily limit of actions. Talk to the administrator.'],
+        EOR_MOD_AGE: ['modErrAge', 'Moderators must be 18 or older.'],
+        EOR_MOD_TFA: ['modErr2fa', 'This player needs to turn on two-step verification first (Edit profile → Two-step verification).'],
+        EOR_ALREADY_MOD: ['modErrAlready', 'This player is already a moderator.'],
+        EOR_NOT_MOD: ['modErrNotMod', 'This player is not a moderator.'],
         EOR_REASON: ['modErrReason', 'Write a reason (at least 3 characters).'],
         EOR_NOT_FOUND: ['errPlayerNotFound', 'Player not found.'],
         EOR_NOT_BANNED: ['modErrNotBanned', 'This player is not suspended.'],
         EOR_NICK_INVALID: ['nicknameInvalid', 'Use 3 to 20 letters or numbers, no spaces.'],
         EOR_NICK_TAKEN: ['nicknameTaken', 'This nickname is already taken.'],
-        EOR_FORBIDDEN: ['modErrForbidden', 'Only admins with two-step verification can do this.']
+        EOR_FORBIDDEN: ['modErrForbidden', 'You are not allowed to do this, or your two-step verification expired. Sign in again.']
     };
     function errText(error) {
         const code = String(error?.message || '').match(/EOR_[A-Z_]+/)?.[0];
@@ -74,7 +85,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         rename: ['modActRename', 'Nickname changed'],
         remove_post: ['modActRemovePost', 'Post removed'],
         remove_comment: ['modActRemoveComment', 'Comment removed'],
-        purge: ['modActPurge', 'All content deleted']
+        purge: ['modActPurge', 'All content deleted'],
+        dismiss_report: ['modActDismiss', 'Report dismissed'],
+        mod_grant: ['modActGrant', 'Became a moderator'],
+        mod_revoke: ['modActRevoke', 'Left the moderators']
     };
     const actionLabel = (a) => t(...(ACTIONS[a] || ['', a]));
 
@@ -94,7 +108,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // ======================= Abas =======================
     const TABS = { denuncias: 'Reports', jogadores: 'Players', punidos: 'Penalized', historico: 'History' };
-    const tabButtons = document.querySelectorAll('.mod-tabs [role="tab"]');
+    if (isAdmin) { TABS.equipe = 'Team'; $('tabTeam').hidden = false; } else $('modLimits').hidden = false;
+    const tabButtons = document.querySelectorAll('.mod-tabs [role="tab"]:not([hidden])');
     let current = 'denuncias';
     function showTab(id, { push = true, focus = false } = {}) {
         if (!TABS[id]) id = 'denuncias';
@@ -109,6 +124,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (push && !(id === 'jogadores' && openNick)) history.replaceState(null, '', id === 'denuncias' ? 'moderacao.html' : `#${id}`);
         if (id === 'punidos') loadBans();
         if (id === 'historico' && !logLoaded) loadLog(true);
+        if (id === 'equipe') loadTeam();
     }
     tabButtons.forEach((b, i) => {
         b.addEventListener('click', () => { if (b.dataset.tab === 'jogadores') openNick = null; showTab(b.dataset.tab); });
@@ -133,9 +149,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const headText = node('div', 'post-head-text');
         const title = node('strong', 'post-name', t(...SOURCES[r.source]));
         const meta = node('p', 'mod-meta');
+        // O moderador não recebe o nome de quem denunciou
+        if (isAdmin) meta.append(`${t('reportedBy', 'Reported by')} `, node('strong', '', r.reporter || '—'), ' · ');
         meta.append(
-            `${t('reportedBy', 'Reported by')} `, node('strong', '', r.reporter || '—'),
-            ` · ${t('author', 'Author')}: `, node('strong', '', r.reported || '—'),
+            `${t('author', 'Author')}: `, node('strong', '', r.reported || '—'),
             ` · ${when(r.created_at)}`
         );
         headText.append(title, meta);
@@ -290,7 +307,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const pic = picFor(p);
         const who = node('div', 'mod-sheet-who');
         const name = node('h2', 'mod-sheet-name', p.nickname);
-        if (p.is_admin) name.appendChild(node('span', 'mod-pill', 'Admin'));
+        const pRole = p.role || (p.is_admin ? 'admin' : null);
+        if (pRole) name.appendChild(node('span', 'mod-pill', roleLabel(pRole)));
         const meta = node('p', 'mod-meta');
         meta.textContent = `${t('memberSince', 'Member since')} ${day(p.created_at)}`
             + (p.last_seen ? ` · ${t('lastSeen', 'Last seen')} ${when(p.last_seen)}` : '');
@@ -320,10 +338,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (p.is_admin) {
-            wrap.appendChild(node('p', 'mod-note', t('modErrProtected', 'Admins cannot be penalized from the site.')));
+            wrap.appendChild(node('p', 'mod-note', pRole === 'moderator'
+                ? t('modProtectedMod', 'Moderators cannot be penalized. Remove the role first, in the Team tab.')
+                : t('modProtectedOwner', 'This is the owner of the site. This account cannot be warned, suspended or banned.')));
         } else {
             wrap.appendChild(penaltyBox(p));
-            if (p.ban) wrap.appendChild(unbanBox(p));
+            if (p.ban && isAdmin) wrap.appendChild(unbanBox(p));
             wrap.appendChild(profileBox(p));
         }
 
@@ -382,10 +402,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             ['warn', t('modActWarn', 'Warning')],
             ['1', t('modDays1', '1 day')],
             ['3', t('modDays3', '3 days')],
-            ['7', t('modDays7', '7 days')],
-            ['30', t('modDays30', '30 days')],
-            ['ban', t('modForever', 'Permanent')]
+            ['7', t('modDays7', '7 days')]
         ];
+        if (isAdmin) OPTIONS.push(['30', t('modDays30', '30 days')], ['ban', t('modForever', 'Permanent')]);
+        // Punição em andamento: só o admin muda; o moderador ainda pode avisar
+        else if (p.ban) OPTIONS.length = 1;
         const kinds = node('div', 'mod-choices');
         kinds.setAttribute('role', 'radiogroup');
         kinds.setAttribute('aria-label', t('modPenalize', 'Warn or penalize'));
@@ -433,7 +454,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const kind = () => box.querySelector('input[name="modKind"]:checked').value;
         const paint = () => {
             const k = kind();
-            purgeLabel.hidden = k === 'warn';
+            purgeLabel.hidden = k === 'warn' || !isAdmin;
             area.maxLength = k === 'warn' ? 500 : 300;
             submit.classList.toggle('is-danger', k !== 'warn');
             submit.classList.toggle('is-main', k === 'warn');
@@ -529,6 +550,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             row.appendChild(b);
         }
         if (row.childElementCount) box.appendChild(row);
+        if (!isAdmin) {          // trocar apelido é só do admin
+            if (!row.childElementCount) box.hidden = true;
+            box.append(error);
+            return box;
+        }
 
         const rename = node('form', 'mod-rename');
         rename.noValidate = true;
@@ -581,9 +607,62 @@ document.addEventListener('DOMContentLoaded', async () => {
         list.appendChild(ul);
     }
 
+    // ======================= Equipe (só admin) =======================
+    const roleLabel = (r) => (r === 'moderator' ? t('modRoleMod', 'Moderator') : t('modRoleAdmin', 'Administrator'));
+    function teamError(error) {
+        $('modTeamError').textContent = error ? errText(error) : '';
+        $('modTeamError').hidden = !error;
+    }
+    async function setModerator(nick, on) {
+        const ask = on
+            ? t('modTeamAddConfirm', 'Make {nick} a moderator? This person will be able to remove posts and suspend players for up to 7 days.')
+            : t('modTeamRemoveConfirm', 'Remove {nick} from the moderators? The account stays, only the role is removed.');
+        const label = on ? t('modTeamAdd', 'Make moderator') : t('modTeamRemove', 'Remove role');
+        if (!(await window.EorDialog.confirm(ask.replace('{nick}', nick), { ok: label, danger: !on }))) return false;
+        const { error } = await client.rpc('admin_set_moderator', { p_nick: nick, p_on: on });
+        teamError(error);
+        logLoaded = false;
+        await loadTeam();
+        return !error;
+    }
+    async function loadTeam() {
+        const { data, error } = await client.rpc('admin_team');
+        const box = $('modTeam');
+        box.textContent = '';
+        if (error) { box.appendChild(node('p', 'post-empty', errText(error))); return; }
+        const ul = node('ul', 'mod-lines mod-bans');
+        data.forEach((m) => {
+            const li = node('li', 'mod-team-item');
+            const text = node('div', 'mod-team-text');
+            const name = node('strong', '', m.nickname);
+            name.appendChild(node('span', 'mod-pill', roleLabel(m.role)));
+            const info = node('small', '', `${t('modTeamSince', 'since')} ${day(m.since)} · ${t('modTeamActions', 'Actions in the last 30 days')}: ${m.actions_30d}`);
+            text.append(name, info);
+            // Sem o 2FA o banco recusa tudo: avisa o porquê
+            if (!m.has_2fa) text.appendChild(node('small', 'mod-team-warn', t('modTeamNo2fa', 'Two-step verification is off: this person cannot moderate until turning it on.')));
+            li.append(picFor(m), text);
+            if (m.role === 'moderator') li.appendChild(button(t('modTeamRemove', 'Remove role'), 'is-danger', () => setModerator(m.nickname, false)));
+            ul.appendChild(li);
+        });
+        box.appendChild(ul);
+        if (data.length === 1) box.appendChild(node('p', 'post-empty', t('modTeamEmpty', 'No moderators yet. You are taking care of everything.')));
+    }
+    $('modTeamForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nick = $('modTeamNick').value.trim();
+        if (!nick) { $('modTeamNick').focus(); return; }
+        if (await setModerator(nick, true)) $('modTeamNick').value = '';
+    });
+
     // ======================= Histórico =======================
     let logLoaded = false;
     let logBefore = null;
+    // Denúncia descartada: o banco guarda "post · spam"; aqui vira texto no idioma da pessoa
+    function reportDetail(detail) {
+        const [source, category] = String(detail || '').split(' · ');
+        const cat = (auth.reportCategories || []).find(([v]) => v === category);
+        return [SOURCES[source] ? t(...SOURCES[source]) : source, cat ? t(cat[1], cat[2]) : category].filter(Boolean).join(' · ');
+    }
     function logList(rows, withTarget) {
         const ul = node('ul', 'mod-log');
         rows.forEach((a) => {
@@ -602,7 +681,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             top.append(node('small', 'mod-line-when', `${when(a.created_at)}${a.admin_nick ? ` · ${a.admin_nick}` : ''}`));
             li.appendChild(top);
-            const extra = [a.detail, a.reason].filter(Boolean).join(' · ');
+            const extra = [a.action === 'dismiss_report' ? reportDetail(a.detail) : a.detail, a.reason].filter(Boolean).join(' · ');
             if (extra) li.appendChild(node('p', 'mod-log-text', extra));
             ul.appendChild(li);
         });
@@ -643,6 +722,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.addEventListener('site-language-changed', () => {
         loadReports();
         if (current === 'punidos') loadBans();
+        if (current === 'equipe') { teamError(null); loadTeam(); }
         if (current === 'historico') loadLog(true); else logLoaded = false;
         if (current === 'jogadores' && openNick) openPlayer(openNick);
     });

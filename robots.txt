@@ -1,0 +1,9 @@
+# Os buscadores só leem este arquivo na RAIZ de um domínio. Em erickotico.github.io/EmpireofRebithandRuins/
+# ele é ignorado (e sem robots.txt tudo é permitido). Passa a valer com o domínio próprio:
+# nesse dia, troque o endereço abaixo e os de sitemap.xml.
+# As páginas privadas não são bloqueadas aqui de propósito: elas usam <meta name="robots" content="noindex">,
+# e o buscador precisa conseguir abrir a página para ver esse aviso.
+User-agent: *
+Allow: /
+
+Sitemap: https://erickotico.github.io/EmpireofRebithandRuins/sitemap.xml

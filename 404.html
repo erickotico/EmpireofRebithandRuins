@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <!-- O GitHub Pages mostra esta página em QUALQUER endereço que não existe, até em subpastas
+         (/a/b/c). O <base> faz os links, o CSS e as imagens partirem sempre da raiz do site.
+         O script só age fora do github.io: na prévia local e no domínio próprio a raiz é "/". -->
+    <base href="/EmpireofRebithandRuins/">
+    <script>
+        if (window.location.pathname.indexOf('/EmpireofRebithandRuins/') !== 0) document.querySelector('base').setAttribute('href', '/');
+    </script>
+    <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+    <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+    <meta name="theme-color" content="#0c0b0a">
+    <title data-i18n="notFoundPageTitle">Page not found | Empire of Rebirth &amp; Ruins</title>
+    <link rel="stylesheet" href="css/reset.css?v=2026112010">
+    <link rel="stylesheet" href="css/global.css?v=2026121412">
+    <link rel="stylesheet" href="css/404.css?v=2026121412">
+</head>
+<body>
+    <div id="site-header"></div>
+
+    <main class="lost-page">
+        <img class="lost-scene" src="img/ruins-scene.svg" alt="">
+        <div class="lost-text">
+            <p class="lost-kicker" data-i18n="notFoundKicker">Error 404 · page not found</p>
+            <h1 data-i18n="notFoundTitle">This road ends in ruins</h1>
+            <p class="lost-lore" data-i18n="notFoundText">Whatever stood here fell with the old empires, or was never raised at all. Other roads are still open.</p>
+            <a class="btn btn-download" href="index.html" data-i18n="notFoundHome">Back to the start</a>
+            <nav class="lost-roads" data-i18n-aria="notFoundRoads" aria-label="Other pages">
+                <a href="guia.html" data-i18n="beginnerGuide">Beginner's Guide</a>
+                <a href="bestiario.html" data-i18n="bestiary">Bestiary</a>
+                <a href="classes.html" data-i18n="classes">Classes</a>
+                <a href="updates.html" data-i18n="patchNotes">Patch notes</a>
+            </nav>
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script src="js/layout.js?v=2026121412"></script>
+    <script src="js/langSwitcher.js?v=2026121412"></script>
+</body>
+</html>

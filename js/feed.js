@@ -1,6 +1,6 @@
 // Publicações da comunidade (usado em social.html, taverna.html e no centro do perfil).
 // Regras ficam no banco (supabase/008_comunidade.sql). Tudo que vem do banco entra como TEXTO.
-//   EorFeed.ready()                    → { me, isAdmin } (uma vez por página)
+//   EorFeed.ready()                    → { me, isAdmin, isStaff } (uma vez por página)
 //   EorFeed.list(elemento, opções)     → lista com "carregar mais"
 //   EorFeed.composer(elemento, aoPublicar)
 (function () {
@@ -31,19 +31,19 @@
         if (!readyPromise) {
             readyPromise = (async () => {
                 const { data: { session } } = await client.auth.getSession();
-                if (!session) return { me: null, isAdmin: false, needMfa: false };
+                if (!session) return { me: null, isAdmin: false, isStaff: false, needMfa: false };
                 const { data: aal } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
                 const needMfa = aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2';
-                const [{ data: admin }, { data: profile }] = needMfa
-                    ? [{ data: false }, { data: null }]
+                const [role, { data: profile }] = needMfa
+                    ? ['none', { data: null }]
                     : await Promise.all([
-                        client.rpc('is_admin'),
+                        auth.staffRole(),
                         Promise.all([
                             client.from('profiles').select('nickname, avatar').eq('id', session.user.id).maybeSingle(),
                             auth.presence.myMode().catch(() => null)
                         ]).then(([r, mode]) => (r.data && mode ? { ...r, data: { ...r.data, presence_mode: mode } } : r))
                     ]);
-                return { me: session.user, isAdmin: !!admin, needMfa, profile };
+                return { me: session.user, isAdmin: role === 'admin', isStaff: role !== 'none', needMfa, profile };
             })();
         }
         return readyPromise;
@@ -57,6 +57,7 @@
             EOR_TOO_LONG: ['errPostTooLong', 'Text too long.'],
             EOR_EMPTY: ['errPostEmpty', 'Write something or add an image.'],
             EOR_FORBIDDEN: ['errForbidden', 'You are not allowed to do this.'],
+            EOR_PROTECTED: ['modErrProtected', 'Accounts of the team are protected: only the administrator can do this.'],
             EOR_INVALID: ['errGeneric', 'Something went wrong. Please try again.']
         };
         const [key, fallback] = map[reason] || auth.friendError(error);
@@ -607,7 +608,7 @@
                 article.replaceWith(card(post, viewer, opts));
             }]);
         }
-        if (post.mine || viewer.isAdmin) {
+        if (post.mine || viewer.isStaff) {
             items.push([t('delete', 'Delete'), async () => {
                 if (!(await window.EorDialog.confirm(t('deletePostConfirm', 'Delete this post? This cannot be undone.'), { ok: t('delete', 'Delete'), danger: true }))) return;
                 const { data: path, error } = await client.rpc('delete_post', { p_id: post.id });
@@ -623,7 +624,7 @@
         if (viewer.me && !post.mine) {
             items.push([t('report', 'Report'), () => report({ p_post: post.id })]);
         }
-        if (viewer.isAdmin && !post.mine) {
+        if (viewer.isStaff && !post.mine) {
             items.push([t('modModeratePlayer', 'Moderate player'), () => {
                 window.location.href = `moderacao.html#jogador=${encodeURIComponent(post.nickname)}`;
             }]);

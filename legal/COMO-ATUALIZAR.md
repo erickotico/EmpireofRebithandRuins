@@ -23,7 +23,7 @@ Não precisa mudar a data nem pedir novo aceite.
 
 Faça nesta ordem:
 
-1. **Arquive a versão atual.** Copie `legal/privacidade-2026-11-20.html` como modelo, troque o título e a data, e cole dentro os dois `<article>` da versão que está no ar (sem os atributos `data-lang`). Salve como `legal/termos-AAAA-MM-DD.html` ou `legal/privacidade-AAAA-MM-DD.html`, usando a **data da versão antiga**.
+1. **Arquive a versão atual.** Copie o arquivo mais novo da pasta `legal/` como modelo, troque o título e a data, e cole dentro os dois `<article>` da versão que está no ar (sem os atributos `data-lang`). Salve como `legal/termos-AAAA-MM-DD.html` ou `legal/privacidade-AAAA-MM-DD.html`, usando a **data da versão antiga**.
 2. **Edite o texto novo** no `termos.html` / `privacidade.html`, em PT e EN.
 3. **Troque a data** em `<p class="legal-updated">` (PT: "Versão de …", EN: "Version of …").
 4. **Liste a versão antiga** no bloco "Versões anteriores" no fim do documento (PT e EN), com link para o arquivo da etapa 1.

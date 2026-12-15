@@ -349,8 +349,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 client.rpc('friendship_status', { p_nick: profile.nickname }),
                 client.rpc('i_blocked', { p_nick: profile.nickname })
             ]);
-            client.rpc('is_admin').then(({ data: admin }) => {
-                if (!admin) return;
+            auth.staffRole().then((role) => {
+                if (role === 'none') return;
                 const link = $('modLink');
                 link.href = `moderacao.html#jogador=${encodeURIComponent(profile.nickname)}`;
                 link.hidden = false;

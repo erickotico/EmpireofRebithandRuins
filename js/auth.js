@@ -6,7 +6,7 @@
     const SUPABASE_URL = 'https://qjpogjpmxbpuuclpdfhv.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_mYKOcjU5XYwsDQW-4Bve8g_SpCqp1Dc';
     const REMEMBER_KEY = 'eor-remember';
-    const TERMS_VERSION = '2026-11-24'; // igual a current_terms_version() no banco (supabase/015_termos.sql)
+    const TERMS_VERSION = '2026-12-14'; // igual a current_terms_version() no banco (supabase/020_moderadores.sql)
     const MIN_AGE = 16;
     // Captcha (Cloudflare Turnstile). A "site key" é pública; a secreta fica só no Supabase.
     const TURNSTILE_SITE_KEY = '0x4AAAAAAGK0ljsGtPrcYIvr';
@@ -344,7 +344,23 @@
         });
     }
 
+    // Cargo de quem está logado: 'admin', 'moderator' ou 'none' (uma consulta por página).
+    // Quem decide de verdade é o banco; aqui é só para saber o que mostrar.
+    let staffCheck = null;
+    function staffRole() {
+        if (!staffCheck) {
+            staffCheck = client.rpc('my_staff_role').then(async ({ data, error }) => {
+                if (!error) return data || 'none';
+                // supabase/020_moderadores.sql ainda não rodou: vale a regra antiga
+                const { data: admin } = await client.rpc('is_admin');
+                return admin ? 'admin' : 'none';
+            });
+        }
+        return staffCheck;
+    }
+
     window.EorAuth = {
+        staffRole,
         presence: { friends: friendsPresence, text: presenceText, mark: markOnline, active: isActive, textClass, picker: statusPicker, myMode: myPresenceMode, MODES },
         reportDialog,
         reportCategories: REPORT_CATEGORIES,

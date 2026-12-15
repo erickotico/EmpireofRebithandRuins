@@ -651,19 +651,14 @@
         more.href = 'amigos.html';
         more.textContent = t('myFriends', 'My friends');
         bellPanel.appendChild(more);
-        // Só aparece para o admin (o banco confere o cargo e o 2FA)
-        if (reports !== null && reports !== undefined && (await isAdmin())) {
+        // Só aparece para a equipe (o banco confere o cargo e o 2FA)
+        if (reports !== null && reports !== undefined && (await auth.staffRole()) !== 'none') {
             const mod = document.createElement('a');
             mod.className = 'bell-more bell-mod';
             mod.href = 'moderacao.html';
             mod.textContent = t('modPanelTitle', 'Moderation') + (reports ? ` (${reports})` : '');
             bellPanel.appendChild(mod);
         }
-    }
-    let adminCheck = null;
-    function isAdmin() {
-        if (!adminCheck) adminCheck = client.rpc('is_admin').then(({ data }) => !!data);
-        return adminCheck;
     }
     bell?.addEventListener('click', async () => {
         if (!bellPanel.hidden) { setBell(false); return; }

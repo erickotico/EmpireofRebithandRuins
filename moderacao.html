@@ -10,14 +10,14 @@
     <meta name="theme-color" content="#0c0b0a">
     <title data-i18n="modPanelTitle">Moderation</title>
     <link rel="stylesheet" href="css/reset.css?v=2026112010">
-    <link rel="stylesheet" href="css/global.css?v=2026112160">
-    <link rel="stylesheet" href="css/comunidade.css?v=2026112160">
-    <link rel="stylesheet" href="css/moderacao.css?v=2026112160">
+    <link rel="stylesheet" href="css/global.css?v=2026121412">
+    <link rel="stylesheet" href="css/comunidade.css?v=2026121412">
+    <link rel="stylesheet" href="css/moderacao.css?v=2026121412">
 </head>
 <body>
     <div id="site-header"></div>
 
-    <!-- Só funciona para admin com 2FA: quem decide é o banco (is_admin), não esta página. -->
+    <!-- Só funciona para a equipe (admin ou moderador) com 2FA: quem decide é o banco, não esta página. -->
     <main class="community-page mod-page">
         <p class="post-status" id="modStatus" data-i18n="loading">Loading...</p>
 
@@ -37,7 +37,10 @@
                 <button type="button" role="tab" aria-selected="false" tabindex="-1" data-tab="jogadores" aria-controls="panelPlayers"><span data-i18n="modTabPlayers">Players</span></button>
                 <button type="button" role="tab" aria-selected="false" tabindex="-1" data-tab="punidos" aria-controls="panelBans"><span data-i18n="modTabBans">Penalized</span> <span class="tab-count" id="countBans"></span></button>
                 <button type="button" role="tab" aria-selected="false" tabindex="-1" data-tab="historico" aria-controls="panelLog"><span data-i18n="modTabLog">History</span></button>
+                <button type="button" role="tab" aria-selected="false" tabindex="-1" data-tab="equipe" aria-controls="panelTeam" id="tabTeam" hidden><span data-i18n="modTabTeam">Team</span></button>
             </div>
+
+            <p class="mod-hint mod-limits" id="modLimits" hidden data-i18n="modLimits">You are a moderator: you can remove posts and comments, send warnings, clear a bio or crest and suspend for up to 7 days. For anything heavier, talk to the administrator.</p>
 
             <section class="mod-panel" id="panelReports" data-panel="denuncias" role="tabpanel">
                 <p class="mod-hint" data-i18n="reportsPanelSub">Open reports from messages, posts and comments. Oldest first.</p>
@@ -63,16 +66,28 @@
                 <div id="modLog"></div>
                 <button type="button" class="post-btn mod-more" id="modLogMore" hidden data-i18n="loadMorePosts">Load more</button>
             </section>
+
+            <!-- Só o admin vê esta aba -->
+            <section class="mod-panel" id="panelTeam" data-panel="equipe" role="tabpanel" hidden>
+                <p class="mod-hint" data-i18n="modTeamHint">Moderators must be 18 or older and have two-step verification turned on. They cannot penalize you or each other.</p>
+                <form class="mod-box mod-rename mod-team-form" id="modTeamForm" novalidate>
+                    <label for="modTeamNick" data-i18n="modTeamNick">Nickname of the new moderator</label>
+                    <input id="modTeamNick" type="text" maxlength="20" autocomplete="off" spellcheck="false">
+                    <button type="submit" class="post-btn is-main" data-i18n="modTeamAdd">Make moderator</button>
+                </form>
+                <p class="post-error" id="modTeamError" role="alert" hidden></p>
+                <div id="modTeam"></div>
+            </section>
         </section>
     </main>
 
     <div id="site-footer"></div>
 
-    <script src="js/layout.js?v=2026112160"></script>
-    <script src="js/langSwitcher.js?v=2026112160"></script>
+    <script src="js/layout.js?v=2026121412"></script>
+    <script src="js/langSwitcher.js?v=2026121412"></script>
     <script src="js/vendor/supabase.js?v=2.118.0"></script>
-    <script src="js/auth.js?v=2026112160"></script>
+    <script src="js/auth.js?v=2026121412"></script>
     <script src="js/crests.js?v=2026112017"></script>
-    <script src="js/moderacao.js?v=2026112160"></script>
+    <script src="js/moderacao.js?v=2026121412"></script>
 </body>
 </html>
