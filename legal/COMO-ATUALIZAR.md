@@ -40,6 +40,12 @@ Faça nesta ordem:
 
 Se mudar um **prazo de guarda**, mude também o intervalo correspondente em `run_maintenance()` (a versão mais nova está em `supabase/019_comunidade_moderacao.sql`; copie a função inteira, mude o prazo e rode só ela no SQL Editor) para o banco apagar no prazo novo.
 
+O prazo das **cópias de segurança** (8 semanas) não fica neste site: está no repositório privado `empire-backups`, arquivo `.github/workflows/backup.yml`, na linha `retention-days: 56` (56 dias = 8 semanas). Se mudar um, mude o outro.
+
+### Caso intermediário: informar sem pedir novo aceite
+
+Quando a mudança só conta algo novo de forma transparente, sem coletar dados novos nem mudar regras (exemplo: em 15/12/2026, a política passou a dizer que existem cópias de segurança semanais), faça as etapas 1 a 4 do caso 2 (arquivar, editar, trocar a data e listar a versão antiga), **sem** a etapa 5. Assim a data e o histórico ficam corretos, e ninguém precisa aceitar de novo.
+
 ## 3. Regras da comunidade
 
 As regras ficam nos Termos de uso, seção 2. Mudar uma regra é mudar os Termos: siga o caso 1 (ajuste de texto) ou o caso 2 (regra nova ou mais rígida).
